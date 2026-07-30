@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Knight 报价系统 · 化妆品工厂成本核算</title>
+  <meta name="description" content="Knight 报价系统：化妆品工厂成本核算与报价工具，黑金商务风。填成本自动核算含税单价与金额，包装拆分内包材/中包/内箱/外箱，支持利润率/加价率、损耗、阶梯报价、本地保存与导出。" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;800&family=Noto+Serif+SC:wght@600;700;900&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/css/styles.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- 顶部品牌栏 -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="26" height="26">
+            <path d="M16 2.5 27 6v8.5c0 7-4.6 12.4-11 15.5C9.6 26.9 5 21.5 5 14.5V6L16 2.5Z" fill="currentColor"/>
+            <path d="M11 22V10.5h7.4c2.4 0 3.9 1.2 3.9 3.2 0 1.5-.8 2.5-2.2 3l2.5 5.3h-2.7l-2.3-4.9h-3.2V22h-2.4Zm2.4-7.1h4.3c1.2 0 1.9-.6 1.9-1.6s-.7-1.6-1.9-1.6h-4.3v3.2Z" fill="#1a1408"/>
+          </svg>
+        </span>
+        <div class="brand-text">
+          <h1>Knight 报价系统</h1>
+          <p>化妆品工厂成本核算 · 成本自动核算</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button class="btn btn-ghost" data-action="new">新建报价单</button>
+        <button class="btn btn-ghost" data-action="save">保存</button>
+        <button class="btn btn-ghost" data-action="export">导出 CSV</button>
+        <button class="btn btn-primary" data-action="print">打印 / PDF</button>
+      </div>
+    </header>
+
+    <div class="layout">
+      <!-- 侧边栏：报价单列表 -->
+      <aside class="sidebar">
+        <div class="sidebar-head">
+          <span>我的报价单</span>
+          <button class="btn btn-mini" data-action="new" title="新建">＋</button>
+        </div>
+        <div id="quote-list" class="quote-list"><!-- JS 渲染 --></div>
+        <div class="sidebar-foot">
+          <p>数据仅保存在本机浏览器，不上传任何服务器。</p>
+        </div>
+      </aside>
+
+      <!-- 主编辑区 -->
+      <main class="main">
+        <!-- 报价信息 -->
+        <section class="card">
+          <div class="card-head">
+            <h2>报价信息</h2>
+            <div class="card-head-right">
+              <label class="tpl-label">套用模板
+                <select id="tpl-select">
+                  <option value="">— 选择产品模板 —</option>
+                  <option value="cream">膏霜 / 乳液类</option>
+                  <option value="liquid">水剂 / 精华类</option>
+                </select>
+              </label>
+            </div>
+          </div>
+          <div class="grid-form">
+            <label>客户名称
+              <input id="f-customer" type="text" placeholder="如：某某贸易有限公司" />
+            </label>
+            <label>我方公司
+              <input id="f-company" type="text" placeholder="如：某某化妆品工厂" />
+            </label>
+            <label>报价单号
+              <input id="f-number" type="text" placeholder="自动生成" />
+            </label>
+            <label>报价日期
+              <input id="f-date" type="date" />
+            </label>
+            <label>有效期至
+              <input id="f-valid" type="date" />
+            </label>
+            <label>备注
+              <input id="f-notes" type="text" placeholder="交期、起订量说明等" />
+            </label>
+          </div>
+        </section>
+
+        <!-- 全局参数 -->
+        <section class="card">
+          <div class="card-head"><h2>核算参数</h2></div>
+          <div class="grid-form params">
+            <label>成本损耗率 (%)
+              <input id="f-loss" type="number" min="0" step="0.1" value="3" />
+            </label>
+            <div class="field-block">
+              <span class="field-label">计价方式</span>
+              <div class="segmented" role="group" aria-label="计价方式">
+                <label><input type="radio" name="mode" value="margin" checked /> 利润率</label>
+                <label><input type="radio" name="mode" value="markup" /> 加价率</label>
+              </div>
+            </div>
+            <label id="l-rate">利润率 (%)
+              <input id="f-margin" type="number" min="0" step="0.5" value="30" />
+            </label>
+            <label>增值税率 (%)
+              <input id="f-tax" type="number" min="0" step="0.1" value="13" />
+            </label>
+            <label>币种
+              <select id="f-currency">
+                <option value="CNY">人民币 ¥</option>
+                <option value="USD">美元 $</option>
+                <option value="EUR">欧元 €</option>
+                <option value="HKD">港币 HK$</option>
+              </select>
+            </label>
+          </div>
+          <p class="hint">利润率：在含损耗成本基础上保留该比例的毛利（售价 = 成本 ÷ (1 − 利润率)）。加价率：在成本上直接加价该比例。</p>
+        </section>
+
+        <!-- 产品明细 -->
+        <section class="card">
+          <div class="card-head">
+            <h2>产品明细</h2>
+            <button class="btn btn-primary btn-sm" data-action="add-item">＋ 添加产品</button>
+          </div>
+          <div class="table-wrap">
+            <table class="items">
+              <thead>
+                <tr>
+                  <th class="col-name">产品名称</th>
+                  <th>规格</th>
+                  <th>单位</th>
+                  <th>起订量</th>
+                  <th>报价数量</th>
+                  <th>原料成本</th>
+                  <th>内包材</th>
+                  <th>中包</th>
+                  <th>外箱</th>
+                  <th>加工费</th>
+                  <th>其他费用</th>
+                  <th>含税单价</th>
+                  <th>含税金额</th>
+                  <th class="col-op"></th>
+                </tr>
+              </thead>
+              <tbody id="items-body"><!-- JS 渲染 --></tbody>
+            </table>
+          </div>
+          <p class="hint hint-inline">成本列填写单件成本（按最小销售单位）。内箱 / 外箱按"元/箱"计价，点「包装明细」填装箱数后自动摊到单件。填了<strong>中包</strong>必须配<strong>外箱</strong>（中包装入外箱发运，系统会提示）。含税单价 / 金额由系统按上方参数自动核算。</p>
+        </section>
+
+        <!-- 汇总 -->
+        <section class="card summary">
+          <div class="card-head"><h2>报价汇总</h2></div>
+          <div class="summary-grid">
+            <div class="stat">
+              <span class="stat-label">成本合计（含损耗）</span>
+              <span class="stat-value" id="sum-cost">¥0.00</span>
+            </div>
+            <div class="stat">
+              <span class="stat-label">税前金额</span>
+              <span class="stat-value" id="sum-pretax">¥0.00</span>
+            </div>
+            <div class="stat">
+              <span class="stat-label">税额</span>
+              <span class="stat-value" id="sum-tax">¥0.00</span>
+            </div>
+            <div class="stat stat-hero">
+              <span class="stat-label">含税总额</span>
+              <span class="stat-value" id="sum-total">¥0.00</span>
+            </div>
+            <div class="stat">
+              <span class="stat-label">整体毛利率</span>
+              <span class="stat-value" id="sum-margin">0.0%</span>
+            </div>
+          </div>
+
+          <div class="composition">
+            <div class="composition-chart">
+              <svg id="chart" viewBox="0 0 180 180" width="180" height="180" aria-label="成本构成"></svg>
+              <div class="composition-center">
+                <span class="cc-label">成本构成</span>
+              </div>
+            </div>
+            <ul class="legend" id="legend"><!-- JS 渲染 --></ul>
+          </div>
+        </section>
+
+        <footer class="page-foot">
+          <p>Knight 报价系统 · 纯前端工具，数据本地保存 · 可部署于 GitHub Pages 联网使用</p>
+        </footer>
+      </main>
+    </div>
+  </div>
+
+  <!-- 打印专用容器 -->
+  <div id="print-area" aria-hidden="true"></div>
+
+  <script src="assets/js/calc.js"></script>
+  <script src="assets/js/app.js"></script>
+</body>
+</html>
